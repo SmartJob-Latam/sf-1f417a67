@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema de Procesamiento de Imagenes</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script>tailwind.config = { darkMode: 'class' }</script>
+  <style>
+    [data-drop] { display:none; position:absolute; z-index:50; }
+    [data-drop].open { display:block; }
+    .modal-bg { display:none; }
+    .modal-bg.open { display:flex; }
+  </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white">
+
+<div class="flex h-screen overflow-hidden">
+  <!-- Sidebar -->
+  <aside class="w-64 shrink-0 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex flex-col">
+    <div class="p-5 border-b border-gray-200 dark:border-gray-700">
+      <div class="flex items-center space-x-2 mb-1">
+        <div class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+          <i data-lucide="image" class="w-4 h-4 text-white"></i>
+        </div>
+        <h1 class="text-sm font-bold leading-tight">Sistema de Procesamiento de Imagenes</h1>
+      </div>
+      <p class="text-xs text-gray-500 dark:text-gray-400 ml-10">Plataforma Serverless</p>
+    </div>
+    <nav class="flex-1 px-3 py-3" id="sidebar-nav"></nav>
+    <div class="p-4 border-t border-gray-200 dark:border-gray-700 text-xs text-gray-500 dark:text-gray-400">
+      v1.0.0 &middot; Producción
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="flex-1 flex flex-col overflow-hidden">
+    <!-- Header -->
+    <header class="shrink-0 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-6 py-3">
+      <div class="flex items-center justify-end space-x-2">
+        <button id="btn-theme" class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300">
+          <i id="icon-theme" data-lucide="moon" class="w-4 h-4"></i>
+        </button>
+        <div class="relative">
+          <button id="btn-notif" class="relative p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300">
+            <i data-lucide="bell" class="w-4 h-4"></i>
+            <span id="notif-dot" class="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full"></span>
+          </button>
+          <div id="drop-notif" data-drop class="right-0 top-11 w-80 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-4">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-semibold text-sm">Notificaciones</h3>
+              <button id="btn-notif-read" class="text-xs text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">Marcar leídas</button>
+            </div>
+            <hr class="border-gray-200 dark:border-gray-700 mb-3">
+            <div id="notif-list" class="space-y-2 max-h-72 overflow-y-auto"></div>
+          </div>
+        </div>
+        <div class="relative">
+          <button id="btn-user" class="flex items-center space-x-2 px-2 py-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700">
+            <div class="w-7 h-7 rounded-full bg-blue-600 flex items-center justify-center text-white text-xs font-bold">A</div>
+            <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Admin</span>
+          </button>
+          <div id="drop-user" data-drop class="right-0 top-11 w-56 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-4">
+            <div class="flex items-center space-x-3 mb-3">
+              <div class="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold">A</div>
+              <div>
+                <p class="font-semibold text-sm">Admin Sistema</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">admin@empresa.com</p>
+              </div>
+            </div>
+            <hr class="border-gray-200 dark:border-gray-700 mb-2">
+            <div class="space-y-0.5">
+              <button class="w-full flex items-center px-3 py-2 text-sm rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300"><i data-lucide="user" class="w-4 h-4 mr-2"></i>Perfil</button>
+              <button onclick="go('configuracion'); closeDrops();" class="w-full flex items-center px-3 py-2 text-sm rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300"><i data-lucide="settings" class="w-4 h-4 mr-2"></i>Configuración</button>
+            </div>
+            <hr class="border-gray-200 dark:border-gray-700 my-2">
+            <button class="w-full flex items-center px-3 py-2 text-sm rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 text-red-600 dark:text-red-400"><i data-lucide="log-out" class="w-4 h-4 mr-2"></i>Cerrar sesión</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Page content -->
+    <main class="flex-1 overflow-auto bg-gray-50 dark:bg-gray-900" id="main"></main>
+  </div>
+</div>
+
+<!-- Modal -->
+<div id="modal-bg" class="modal-bg fixed inset-0 bg-black/50 z-50 items-center justify-center p-4">
+  <div id="modal-inner" class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto">
+    <div class="flex items-center justify-between mb-4">
+      <h3 id="modal-title" class="text-base font-semibold"></h3>
+      <button onclick="closeModal()" class="p-1.5 rounded hover:bg-gray-100 dark:hover:bg-gray-700">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+// ── DATA ─────────────────────────────────────────────────────────────────────
+
+const notificaciones = [
+  { title:'Imagen procesada', message:'banner_promo_mayo.jpg completado en 3.3s con 6 etiquetas', time:'13m atrás', unread:true },
+  { title:'Error de procesamiento', message:'captura_app_movil.jpg falló por timeout en análisis de IA', time:'41m atrás', unread:true },
+  { title:'Nueva imagen en cola', message:'producto_zapatos_negros.jpg recibida, procesando...', time:'56m atrás', unread:false },
+  { title:'Informe semanal', message:'248 imágenes procesadas esta semana – tasa de éxito: 99.6%', time:'2h atrás', unread:false },
+];
+
+let images = [
+  { id:'img_001', filename:'producto_camisa_roja.jpg',   format:'JPG', sizeBytes:2457600, uploadedAt:'2026-04-22T09:14:32', status:'Completado', originalPath:'gs://imagenes-entrada-prod/productos/producto_camisa_roja.jpg',        thumbnailPath:'gs://imagenes-salida-prod/miniaturas/producto_camisa_roja_200x200.jpg',        tags:['ropa','camisa','color rojo','moda','textil','producto'],            processingTime:2340, color:'#ef4444', errorMsg:null },
+  { id:'img_002', filename:'paisaje_montana.png',         format:'PNG', sizeBytes:5242880, uploadedAt:'2026-04-22T09:18:55', status:'Completado', originalPath:'gs://imagenes-entrada-prod/naturaleza/paisaje_montana.png',             thumbnailPath:'gs://imagenes-salida-prod/miniaturas/paisaje_montana_200x200.jpg',             tags:['naturaleza','montaña','cielo','nieve','paisaje','exterior'],       processingTime:3120, color:'#3b82f6', errorMsg:null },
+  { id:'img_003', filename:'factura_abril_2026.jpg',      format:'JPG', sizeBytes:1048576, uploadedAt:'2026-04-22T09:22:10', status:'Completado', originalPath:'gs://imagenes-entrada-prod/documentos/factura_abril_2026.jpg',         thumbnailPath:'gs://imagenes-salida-prod/miniaturas/factura_abril_2026_200x200.jpg',         tags:['documento','factura','texto','papel','contabilidad'],               processingTime:1890, color:'#f59e0b', errorMsg:null },
+  { id:'img_004', filename:'logo_empresa_v3.png',         format:'PNG', sizeBytes:524288,  uploadedAt:'2026-04-22T09:35:44', status:'Completado', originalPath:'gs://imagenes-entrada-prod/branding/logo_empresa_v3.png',             thumbnailPath:'gs://imagenes-salida-prod/miniaturas/logo_empresa_v3_200x200.jpg',            tags:['logo','marca','diseño','corporativo','gráfico','identidad'],       processingTime:1560, color:'#8b5cf6', errorMsg:null },
+  { id:'img_005', filename:'foto_equipo_2026.jpg',        format:'JPG', sizeBytes:3670016, uploadedAt:'2026-04-22T09:48:20', status:'Completado', originalPath:'gs://imagenes-entrada-prod/personas/foto_equipo_2026.jpg',            thumbnailPath:'gs://imagenes-salida-prod/miniaturas/foto_equipo_2026_200x200.jpg',           tags:['personas','equipo','oficina','trabajo','reunión'],                  processingTime:2780, color:'#10b981', errorMsg:null },
+  { id:'img_006', filename:'grafico_ventas_q1.png',       format:'PNG', sizeBytes:786432,  uploadedAt:'2026-04-22T10:05:33', status:'Completado', originalPath:'gs://imagenes-entrada-prod/reportes/grafico_ventas_q1.png',            thumbnailPath:'gs://imagenes-salida-prod/miniaturas/grafico_ventas_q1_200x200.jpg',          tags:['gráfico','datos','ventas','estadística','informe'],                processingTime:1720, color:'#06b6d4', errorMsg:null },
+  { id:'img_007', filename:'producto_zapatos_negros.jpg', format:'JPG', sizeBytes:2097152, uploadedAt:'2026-04-22T10:22:15', status:'Procesando', originalPath:'gs://imagenes-entrada-prod/productos/producto_zapatos_negros.jpg',     thumbnailPath:null, tags:[], processingTime:null, color:'#6b7280', errorMsg:null },
+  { id:'img_008', filename:'mapa_zonas_entrega.png',      format:'PNG', sizeBytes:1572864, uploadedAt:'2026-04-22T10:30:08', status:'Completado', originalPath:'gs://imagenes-entrada-prod/logistica/mapa_zonas_entrega.png',          thumbnailPath:'gs://imagenes-salida-prod/miniaturas/mapa_zonas_entrega_200x200.jpg',         tags:['mapa','geografía','logística','zonas','entrega'],                  processingTime:2100, color:'#f97316', errorMsg:null },
+  { id:'img_009', filename:'captura_app_movil.jpg',       format:'JPG', sizeBytes:1310720, uploadedAt:'2026-04-22T10:45:52', status:'Error',      originalPath:'gs://imagenes-entrada-prod/screenshots/captura_app_movil.jpg',       thumbnailPath:null, tags:[], processingTime:null, color:'#dc2626', errorMsg:'Timeout en análisis de IA (límite de 30s superado)' },
+  { id:'img_010', filename:'diagrama_arquitectura.png',   format:'PNG', sizeBytes:2359296, uploadedAt:'2026-04-22T11:00:17', status:'Completado', originalPath:'gs://imagenes-entrada-prod/tecnico/diagrama_arquitectura.png',        thumbnailPath:'gs://imagenes-salida-prod/miniaturas/diagrama_arquitectura_200x200.jpg',      tags:['diagrama','arquitectura','técnico','software','nube','infra'],     processingTime:2560, color:'#7c3aed', errorMsg:null },
+  { id:'img_011', filename:'banner_promo_mayo.jpg',       format:'JPG', sizeBytes:4194304, uploadedAt:'2026-04-22T11:15:40', status:'Completado', originalPath:'gs://imagenes-entrada-prod/marketing/banner_promo_mayo.jpg',         thumbnailPath:'gs://imagenes-salida-prod/miniaturas/banner_promo_mayo_200x200.jpg',          tags:['banner','marketing','promoción','diseño','publicidad','evento'],   processingTime:3340, color:'#db2777', errorMsg:null },
+  { id:'img_012', filename:'foto_producto_mesa.png',      format:'PNG', sizeBytes:3145728, uploadedAt:'2026-04-22T11:28:05', status:'Completado', originalPath:'gs://imagenes-entrada-prod/productos/foto_producto_mesa.png',         thumbnailPath:'gs://imagenes-salida-prod/miniaturas/foto_producto_mesa_200x200.jpg',         tags:['mueble','mesa','madera','producto','hogar','interior','deco'],     processingTime:2890, color:'#92400e', errorMsg:null },
+];
+
+const executions = [
+  { id:'exec_001', imageId:'img_001', imageName:'producto_camisa_roja.jpg',   startedAt:'2026-04-22T09:14:35', duration:2340,  status:'Exitoso',  errorMsg:null, steps:[
+    { name:'Recepción de evento de almacenamiento',        duration:42,    status:'OK' },
+    { name:'Descarga de imagen original',                  duration:385,   status:'OK' },
+    { name:'Redimensionamiento a 200×200 px',              duration:712,   status:'OK' },
+    { name:'Almacenamiento de miniatura en bucket salida', duration:198,   status:'OK' },
+    { name:'Análisis de IA – extracción de etiquetas',     duration:832,   status:'OK' },
+    { name:'Persistencia en base de datos NoSQL',          duration:124,   status:'OK' },
+    { name:'Publicación en cola de eventos',               duration:47,    status:'OK' },
+  ]},
+  { id:'exec_002', imageId:'img_002', imageName:'paisaje_montana.png',         startedAt:'2026-04-22T09:18:58', duration:3120,  status:'Exitoso',  errorMsg:null, steps:[
+    { name:'Recepción de evento de almacenamiento',        duration:38,    status:'OK' },
+    { name:'Descarga de imagen original',                  duration:620,   status:'OK' },
+    { name:'Redimensionamiento a 200×200 px',              duration:890,   status:'OK' },
+    { name:'Almacenamiento de miniatura en bucket salida', duration:215,   status:'OK' },
+    { name:'Análisis de IA – extracción de etiquetas',     duration:1180,  status:'OK' },
+    { name:'Persistencia en base de datos NoSQL',          duration:131,   status:'OK' },
+    { name:'Publicación en cola de eventos',               duration:46,    status:'OK' },
+  ]},
+  { id:'exec_003', imageId:'img_003', imageName:'factura_abril_2026.jpg',      startedAt:'2026-04-22T09:22:13', duration:1890,  status:'Exitoso',  errorMsg:null, steps:[
+    { name:'Recepción de evento de almacenamiento',        duration:35,    status:'OK' },
+    { name:'Descarga de imagen original',                  duration:290,   status:'OK' },
+    { name:'Redimensionamiento a 200×200 px',              duration:490,   status:'OK' },
+    { name:'Almacenamiento de miniatura en bucket salida', duration:180,   status:'OK' },
+    { name:'Análisis de IA – extracción de etiquetas',     duration:765,   status:'OK' },
+    { name:'Persistencia en base de datos NoSQL',          duration:88,    status:'OK' },
+    { name:'Publicación en cola de eventos',               duration:42,    status:'OK' },
+  ]},
+  { id:'exec_004', imageId:'img_004', imageName:'logo_empresa_v3.png',         startedAt:'2026-04-22T09:35:47', duration:1560,  status:'Exitoso',  errorMsg:null, steps:[
+    { name:'Recepción de evento de almacenamiento',        duration:33,    status:'OK' },
+    { name:'Descarga de imagen original',                  duration:210,   status:'OK' },
+    { name:'Redimensionamiento a 200×200 px',              duration:380,   status:'OK' },
+    { name:'Almacenamiento de miniatura en bucket salida', duration:156,   status:'OK' },
+    { name:'Análisis de IA – extracción de etiquetas',     duration:690,   status:'OK' },
+    { name:'Persistencia en base de datos NoSQL',          duration:54,    status:'OK' },
+    { name:'Publicación en cola de eventos',               duration:37,    status:'OK' },
+  ]},
+  { id:'exec_005', imageId:'img_005', imageName:'foto_equipo_2026.jpg',        startedAt:'2026-04-22T09:48:23', duration:2780,  status:'Exitoso',  errorMsg:null, steps:[
+    { name:'Recepción de evento de almacenamiento',        duration:41,    status:'OK' },
+    { name:'Descarga de imagen original',                  duration:510,   status:'OK' },
+    { name:'Redimensionamiento a 200×200 px',              duration:730,   status:'OK' },
+    { name:'Almacenamiento de miniatura en bucket salida', duration:202,   status:'OK' },
+    { name:'Análisis de IA – extracción de etiquetas',     duration:1090,  status:'OK' },
+    { name:'Persistencia en base de datos NoSQL',          duration:158,   status:'OK' },
+    { name:'Publicación en cola de eventos',               duration:49,    status:'OK' },
+  ]},
+  { id:'exec_006', imageId:'img_006', imageName:'grafico_ventas_q1.png',       startedAt:'2026-04-22T10:05:36', duration:1720,  status:'Exitoso',  errorMsg:null, steps:[
+    { name:'Recepción de evento de almacenamiento',        duration:36,    status:'OK' },
+    { name:'Descarga de imagen original',                  duration:245,   status:'OK' },
+    { name:'Redimensionamiento a 200×200 px',              duration:430,   status:'OK' },
+    { name:'Almacenamiento de miniatura en bucket salida', duration:175,   status:'OK' },
+    { name:'Análisis de IA – extracción de etiquetas',     duration:710,   status:'OK' },
+    { name:'Persistencia en base de datos NoSQL',          duration:82,    status:'OK' },
+    { name:'Publicación en cola de eventos',               duration:42,    status:'OK' },
+  ]},
+  { id:'exec_007', imageId:'img_008', imageName:'mapa_zonas_entrega.png',      startedAt:'2026-04-22T10:30:11', duration:2100,  status:'Exitoso',  errorMsg:null, steps:[
+    { name:'Recepción de evento de almacenamiento',        duration:39,    status:'OK' },
+    { name:'Descarga de imagen original',                  duration:340,   status:'OK' },
+    { name:'Redimensionamiento a 200×200 px',              duration:560,   status:'OK' },
+    { name:'Almacenamiento de miniatura en bucket salida', duration:190,   status:'OK' },
+    { name:'Análisis de IA – extracción de etiquetas',     duration:870,   status:'OK' },
+    { name:'Persistencia en base de datos NoSQL',          duration:62,    status:'OK' },
+    { name:'Publicación en cola de eventos',               duration:39,    status:'OK' },
+  ]},
+  { id:'exec_008', imageId:'img_009', imageName:'captura_app_movil.jpg',       startedAt:'2026-04-22T10:45:55', duration:31450, status:'Fallido', errorMsg:'Timeout en análisis de IA (límite de 30s superado)', steps:[
+    { name:'Recepción de evento de almacenamiento',        duration:37,    status:'OK' },
+    { name:'Descarga de imagen original',                  duration:298,   status:'OK' },
+    { name:'Redimensionamiento a 200×200 px',              duration:508,   status:'OK' },
+    { name:'Almacenamiento de miniatura en bucket salida', duration:178,   status:'OK' },
+    { name:'Análisis de IA – extracción de etiquetas',     duration:30000, status:'Error' },
+    { name:'Persistencia en base de datos NoSQL',          duration:0,     status:'Omitido' },
+    { name:'Publicación en cola de eventos',               duration:0,     status:'Omitido' },
+  ]},
+  { id:'exec_009', imageId:'img_010', imageName:'diagrama_arquitectura.png',   startedAt:'2026-04-22T11:00:20', duration:2560,  status:'Exitoso',  errorMsg:null, steps:[
+    { name:'Recepción de evento de almacenamiento',        duration:40,    status:'OK' },
+    { name:'Descarga de imagen original',                  duration:420,   status:'OK' },
+    { name:'Redimensionamiento a 200×200 px',              duration:680,   status:'OK' },
+    { name:'Almacenamiento de miniatura en bucket salida', duration:208,   status:'OK' },
+    { name:'Análisis de IA – extracción de etiquetas',     duration:1050,  status:'OK' },
+    { name:'Persistencia en base de datos NoSQL',          duration:118,   status:'OK' },
+    { name:'Publicación en cola de eventos',               duration:44,    status:'OK' },
+  ]},
+  { id:'exec_010', imageId:'img_011', imageName:'banner_promo_mayo.jpg',       startedAt:'2026-04-22T11:15:43', duration:3340,  status:'Exitoso',  errorMsg:null, steps:[
+    { name:'Recepción de evento de almacenamiento',        duration:44,    status:'OK' },
+    { name:'Descarga de imagen original',                  duration:680,   status:'OK' },
+    { name:'Redimensionamiento a 200×200 px',              duration:950,   status:'OK' },
+    { name:'Almacenamiento de miniatura en bucket salida', duration:225,   status:'OK' },
+    { name:'Análisis de IA – extracción de etiquetas',     duration:1280,  status:'OK' },
+    { name:'Persistencia en base de datos NoSQL',          duration:116,   status:'OK' },
+    { name:'Publicación en cola de eventos',               duration:45,    status:'OK' },
+  ]},
+  { id:'exec_011', imageId:'img_012', imageName:'foto_producto_mesa.png',      startedAt:'2026-04-22T11:28:08', duration:2890,  status:'Exitoso',  errorMsg:null, steps:[
+    { name:'Recepción de evento de almacenamiento',        duration:43,    status:'OK' },
+    { name:'Descarga de imagen original',                  duration:560,   status:'OK' },
+    { name:'Redimensionamiento a 200×200 px',              duration:810,   status:'OK' },
+    { name:'Almacenamiento de miniatura en bucket salida', duration:212,   status:'OK' },
+    { name:'Análisis de IA – extracción de etiquetas',     duration:1100,  status:'OK' },
+    { name:'Persistencia en base de datos NoSQL',          duration:122,   status:'OK' },
+    { name:'Publicación en cola de eventos',               duration:43,    status:'OK' },
+  ]},
+];
+
+const dbRecords = images
+  .filter(img => img.status === 'Completado')
+  .map((img, idx) => ({
+    id: 'rec_' + String(idx + 1).padStart(3, '0'),
+    imageId: img.id,
+    imageName: img.filename,
+    originalPath: img.originalPath,
+    thumbnailPath: img.thumbnailPath,
+    tags: img.tags,
+    savedAt: img.uploadedAt,
+  }));
+
+const eventMessages = [
+  { id:'msg_001', imageId:'img_001', imageName:'producto_camisa_roja.jpg',   topic:'imagen.procesada.exitosamente', publishedAt:'2026-04-22T09:14:37', status:'Publicado', payload:'{"imageId":"img_001","status":"success","tagsCount":6,"processingTime":2340,"thumbnailSize":"200x200"}' },
+  { id:'msg_002', imageId:'img_002', imageName:'paisaje_montana.png',         topic:'imagen.procesada.exitosamente', publishedAt:'2026-04-22T09:19:01', status:'Publicado', payload:'{"imageId":"img_002","status":"success","tagsCount":6,"processingTime":3120,"thumbnailSize":"200x200"}' },
+  { id:'msg_003', imageId:'img_003', imageName:'factura_abril_2026.jpg',      topic:'imagen.procesada.exitosamente', publishedAt:'2026-04-22T09:22:15', status:'Publicado', payload:'{"imageId":"img_003","status":"success","tagsCount":5,"processingTime":1890,"thumbnailSize":"200x200"}' },
+  { id:'msg_004', imageId:'img_004', imageName:'logo_empresa_v3.png',         topic:'imagen.procesada.exitosamente', publishedAt:'2026-04-22T09:35:49', status:'Publicado', payload:'{"imageId":"img_004","status":"success","tagsCount":6,"processingTime":1560,"thumbnailSize":"200x200"}' },
+  { id:'msg_005', imageId:'img_005', imageName:'foto_equipo_2026.jpg',        topic:'imagen.procesada.exitosamente', publishedAt:'2026-04-22T09:48:25', status:'Publicado', payload:'{"imageId":"img_005","status":"success","tagsCount":5,"processingTime":2780,"thumbnailSize":"200x200"}' },
+  { id:'msg_006', imageId:'img_006', imageName:'grafico_ventas_q1.png',       topic:'imagen.procesada.exitosamente', publishedAt:'2026-04-22T10:05:38', status:'Publicado', payload:'{"imageId":"img_006","status":"success","tagsCount":5,"processingTime":1720,"thumbnailSize":"200x200"}' },
+  { id:'msg_007', imageId:'img_008', imageName:'mapa_zonas_entrega.png',      topic:'imagen.procesada.exitosamente', publishedAt:'2026-04-22T10:30:13', status:'Publicado', payload:'{"imageId":"img_008","status":"success","tagsCount":5,"processingTime":2100,"thumbnailSize":"200x200"}' },
+  { id:'msg_008', imageId:'img_009', imageName:'captura_app_movil.jpg',       topic:'imagen.procesada.error',        publishedAt:'2026-04-22T10:46:27', status:'Publicado', payload:'{"imageId":"img_009","status":"error","error":"Timeout en análisis de IA","step":"ai-analysis"}' },
+  { id:'msg_009', imageId:'img_010', imageName:'diagrama_arquitectura.png',   topic:'imagen.procesada.exitosamente', publishedAt:'2026-04-22T11:00:22', status:'Publicado', payload:'{"imageId":"img_010","status":"success","tagsCount":6,"processingTime":2560,"thumbnailSize":"200x200"}' },
+  { id:'msg_010', imageId:'img_011', imageName:'banner_promo_mayo.jpg',       topic:'imagen.procesada.exitosamente', publishedAt:'2026-04-22T11:15:45', status:'Publicado', payload:'{"imageId":"img_011","status":"success","tagsCount":6,"processingTime":3340,"thumbnailSize":"200x200"}' },
+  { id:'msg_011', imageId:'img_012', imageName:'foto_producto_mesa.png',      topic:'imagen.procesada.exitosamente', publishedAt:'2026-04-22T11:28:10', status:'Publicado', payload:'{"imageId":"img_012","status":"success","tagsCount":7,"processingTime":2890,"thumbnailSize":"200x200"}' },
+];
+
+const weeklyActivity = [
+  { date:'16 abr', count:28, errors:0 },
+  { date:'17 abr', count:35, errors:1 },
+  { date:'18 abr', count:31, errors:0 },
+  { date:'19 abr', count:42, errors:1 },
+  { date:'20 abr', count:38, errors:0 },
+  { date:'21 abr', count:45, errors:2 },
+  { date:'22 abr', count:12, errors:1 },
+];
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+
+const S = {
+  page: 'dashboard',
+  dark: false,
+  imageQ: '',
+  imageStatus: 'todos',
+  imageFormat: 'todos',
+  imageView: 'grid',
+  dbQ: '',
+  eventoFilter: 'todos',
+  execFilter: 'todos',
+};
+
+const NAV = [
+  { id:'dashboard',     label:'Dashboard',       icon:'layout-dashboard' },
+  { id:'imagenes',      label:'Imágenes',         icon:'image' },
+  { id:'funciones',     label:'Funciones',        icon:'zap' },
+  { id:'base-datos',    label:'Base de Datos',    icon:'database' },
+  { id:'cola-eventos',  label:'Cola de Eventos',  icon:'send' },
+  { id:'configuracion', label:'Configuración',    icon:'settings' },
+];
+
+// ── UTILITIES ─────────────────────────────────────────────────────────────────
+
+function icons() { lucide.createIcons(); }
+
+function formatBytes(b) {
+  if (b < 1024) return b + ' B';
+  if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+  return (b / 1048576).toFixed(1) + ' MB';
+}
+
+function formatDate(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString('es-ES', { day:'2-digit', month:'short', year:'numeric' })
+    + ' ' + d.toLocaleTimeString('es-ES', { hour:'2-digit', minute:'2-digit' });
+}
+
+function formatTime(iso) {
+  return new Date(iso).toLocaleTimeString('es-ES', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+}
+
+function formatMs(ms) {
+  if (!ms && ms !== 0) return '—';
+  if (ms === 0) return '—';
+  if (ms >= 1000) return (ms / 1000).toFixed(2) + ' s';
+  return ms + ' ms';
+}
+
+function badgeImg(status) {
+  const cls = { Completado:'bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300', Procesando:'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/50 dark:text-yellow-300', Error:'bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300' };
+  return `<span class="px-2 py-0.5 rounded-full text-xs font-medium ${cls[status]||''}">${status}</span>`;
+}
+
+function badgeExec(status) {
+  const cls = { Exitoso:'bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300', Fallido:'bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300' };
+  return `<span class="px-2 py-0.5 rounded-full text-xs font-medium ${cls[status]||''}">${status}</span>`;
+}
+
+function stepIcon(status) {
+  if (status === 'OK')      return '<i data-lucide="check-circle" class="w-4 h-4 text-green-500 shrink-0"></i>';
+  if (status === 'Error')   return '<i data-lucide="x-circle" class="w-4 h-4 text-red-500 shrink-0"></i>';
+  if (status === 'Omitido') return '<i data-lucide="minus-circle" class="w-4 h-4 text-gray-400 shrink-0"></i>';
+  return '<i data-lucide="clock" class="w-4 h-4 text-yellow-500 shrink-0"></i>';
+}
+
+// ── NAVIGATION ────────────────────────────────────────────────────────────────
+
+function go(page) {
+  S.page = page;
+  closeDrops();
+  renderSidebar();
+  renderPage();
+}
+
+function renderPage() {
+  const main = document.getElementById('main');
+  switch (S.page) {
+    case 'dashboard':     main.innerHTML = dashboardHTML();     afterDashboard();     break;
+    case 'imagenes':      main.innerHTML = imagenesHTML();      afterImagenes();      break;
+    case 'funciones':     main.innerHTML = funcionesHTML();     afterFunciones();     break;
+    case 'base-datos':    main.innerHTML = baseDatosHTML();     afterBaseDatos();     break;
+    case 'cola-eventos':  main.innerHTML = colaEventosHTML();   afterColaEventos();   break;
+    case 'configuracion': main.innerHTML = configuracionHTML(); afterConfiguracion(); break;
+  }
+  icons();
+}
+
+function renderSidebar() {
+  const el = document.getElementById('sidebar-nav');
+  el.innerHTML = NAV.map(n => {
+    const active = S.page === n.id;
+    const cls = active
+      ? 'bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300'
+      : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700';
+    return `<button data-nav="${n.id}" class="w-full flex items-center px-3 py-2 mb-0.5 text-sm font-medium rounded-lg transition-colors ${cls}">
+      <i data-lucide="${n.icon}" class="w-4 h-4 mr-3 shrink-0"></i>${n.label}
+    </button>`;
+  }).join('');
+  icons();
+}
+
+function renderNotifications() {
+  const list = document.getElementById('notif-list');
+  list.innerHTML = notificaciones.map(n => `
+    <div class="p-2.5 rounded-lg ${n.unread ? 'bg-blue-50 dark:bg-blue-900/20' : 'bg-gray-50 dark:bg-gray-700/50'}">
+      <p class="text-sm font-medium">${n.title}</p>
+      <p class="text-xs text-gray-600 dark:text-gray-300 mt-0.5">${n.message}</p>
+      <p class="text-xs text-gray-400 mt-1">${n.time}</p>
+    </div>`).join('');
+  document.getElementById('notif-dot').style.display = notificaciones.some(n => n.unread) ? 'block' : 'none';
+  icons();
+}
+
+// ── MODAL ─────────────────────────────────────────────────────────────────────
+
+function modal(title, bodyHtml, size) {
+  const sizes = { sm:'max-w-sm', md:'max-w-lg', lg:'max-w-2xl', xl:'max-w-4xl' };
+  document.getElementById('modal-inner').className =
+    `bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6 w-full ${sizes[size||'md']} max-h-[90vh] overflow-y-auto`;
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = bodyHtml;
+  document.getElementById('modal-bg').classList.add('open');
+  icons();
+}
+
+function closeModal() { document.getElementById('modal-bg').classList.remove('open'); }
+
+// ── DROPDOWNS ─────────────────────────────────────────────────────────────────
+
+function toggleDrop(e, id) {
+  if (e && e.stopPropagation) e.stopPropagation();
+  const el = document.getElementById(id);
+  const wasOpen = el.classList.contains('open');
+  closeDrops();
+  if (!wasOpen) el.classList.add('open');
+}
+
+function closeDrops() { document.querySelectorAll('[data-drop]').forEach(el => el.classList.remove('open')); }
+
+function toggleTheme() {
+  S.dark = !S.dark;
+  document.documentElement.classList.toggle('dark', S.dark);
+  document.getElementById('icon-theme').setAttribute('data-lucide', S.dark ? 'sun' : 'moon');
+  icons();
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────────────────────────
+
+function dashboardHTML() {
+  const todayDone   = images.filter(i => i.status === 'Completado').length;
+  const todayErr    = images.filter(i => i.status === 'Error').length;
+  const todayProc   = images.filter(i => i.status === 'Procesando').length;
+  const times       = images.filter(i => i.processingTime).map(i => i.processingTime);
+  const avgTime     = times.length ? (times.reduce((a, b) => a + b, 0) / times.length / 1000).toFixed(2) : '—';
+
+  // SVG bar chart
+  const maxC = Math.max(...weeklyActivity.map(d => d.count));
+  const bH = 110, bW = 52, gap = 28;
+  const totalW = weeklyActivity.length * (bW + gap) - gap;
+  const bars = weeklyActivity.map((d, i) => {
+    const h = Math.round((d.count / maxC) * bH);
+    const x = i * (bW + gap);
+    const y = bH - h;
+    const today = i === weeklyActivity.length - 1;
+    return `<g>
+      <rect x="${x}" y="${y}" width="${bW}" height="${h}" rx="3" fill="${today ? '#3b82f6' : '#93c5fd'}" opacity="${today ? 1 : 0.75}"/>
+      <text x="${x + bW / 2}" y="${bH + 16}" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.55">${d.date}</text>
+      <text x="${x + bW / 2}" y="${y - 4}" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.8">${d.count}</text>
+    </g>`;
+  }).join('');
+
+  const recentRows = [...images].reverse().slice(0, 5).map(img => `
+    <tr class="border-b border-gray-100 dark:border-gray-700 last:border-0 hover:bg-gray-50 dark:hover:bg-gray-700/20 cursor-pointer" onclick="go('imagenes')">
+      <td class="py-2.5 pr-4">
+        <div class="flex items-center space-x-2">
+          <div class="w-7 h-7 rounded-md shrink-0" style="background:${img.color}"></div>
+          <p class="text-sm font-medium truncate max-w-40">${img.filename}</p>
+        </div>
+      </td>
+      <td class="py-2.5 pr-4 text-xs text-gray-500 dark:text-gray-400">${formatTime(img.uploadedAt)}</td>
+      <td class="py-2.5">${badgeImg(img.status)}</td>
+    </tr>`).join('');
+
+  const services = [
+    { name:'Almacenamiento Entrada', icon:'upload-cloud',    status:'Operativo',  cls:'text-green-600 dark:text-green-400' },
+    { name:'Función Serverless',     icon:'zap',             status:'Operativo',  cls:'text-green-600 dark:text-green-400' },
+    { name:'Servicio de IA',         icon:'cpu',             status:'Degradado',  cls:'text-yellow-600 dark:text-yellow-400', note:'1 timeout hoy' },
+    { name:'Almacenamiento Salida',  icon:'download-cloud',  status:'Operativo',  cls:'text-green-600 dark:text-green-400' },
+    { name:'Base de Datos NoSQL',    icon:'database',        status:'Operativo',  cls:'text-green-600 dark:text-green-400' },
+    { name:'Cola de Eventos',        icon:'send',            status:'Operativo',  cls:'text-green-600 dark:text-green-400' },
+  ];
+
+  return `<div class="p-6">
+    <div class="max-w-6xl mx-auto">
+      <div class="mb-5">
+        <h1 class="text-2xl font-bold">Dashboard</h1>
+        <p class="text-gray-600 dark:text-gray-400 text-sm">Monitoreo del sistema de procesamiento de imágenes – 22 abr 2026</p>
+      </div>
+
+      <!-- KPIs -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-5">
+          <div class="flex items-center justify-between mb-1">
+            <p class="text-sm text-gray-500 dark:text-gray-400">Total Procesadas</p>
+            <i data-lucide="image" class="w-4 h-4 text-gray-400"></i>
+          </div>
+          <p class="text-3xl font-bold">248</p>
+          <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">+${todayDone} hoy</p>
+        </div>
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-5">
+          <div class="flex items-center justify-between mb-1">
+            <p class="text-sm text-gray-500 dark:text-gray-400">Tasa de Éxito</p>
+            <i data-lucide="trending-up" class="w-4 h-4 text-green-500"></i>
+          </div>
+          <p class="text-3xl font-bold text-green-600 dark:text-green-400">99.6%</p>
+          <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">KPI objetivo: &gt;99.5%</p>
+        </div>
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-5">
+          <div class="flex items-center justify-between mb-1">
+            <p class="text-sm text-gray-500 dark:text-gray-400">Tiempo Promedio</p>
+            <i data-lucide="clock" class="w-4 h-4 text-blue-500"></i>
+          </div>
+          <p class="text-3xl font-bold">${avgTime}s</p>
+          <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Extremo a extremo</p>
+        </div>
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-5">
+          <div class="flex items-center justify-between mb-1">
+            <p class="text-sm text-gray-500 dark:text-gray-400">Costo por Imagen</p>
+            <i data-lucide="dollar-sign" class="w-4 h-4 text-gray-400"></i>
+          </div>
+          <p class="text-3xl font-bold">$0.0032</p>
+          <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Dentro del presupuesto</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5">
+        <!-- Chart -->
+        <div class="lg:col-span-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6">
+          <h2 class="font-semibold flex items-center mb-4 text-sm">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 mr-2"></i>Imágenes Procesadas – Últimos 7 Días
+          </h2>
+          <svg viewBox="0 0 ${totalW} ${bH + 28}" width="100%" style="overflow:visible">
+            ${bars}
+          </svg>
+        </div>
+        <!-- Today summary -->
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6">
+          <h2 class="font-semibold flex items-center mb-4 text-sm">
+            <i data-lucide="activity" class="w-4 h-4 mr-2"></i>Resumen de Hoy
+          </h2>
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center space-x-2"><div class="w-2.5 h-2.5 rounded-full bg-green-500"></div><span class="text-sm">Completadas</span></div>
+              <span class="font-bold text-green-600 dark:text-green-400">${todayDone}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <div class="flex items-center space-x-2"><div class="w-2.5 h-2.5 rounded-full bg-yellow-500"></div><span class="text-sm">En procesamiento</span></div>
+              <span class="font-bold text-yellow-600 dark:text-yellow-400">${todayProc}</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <div class="flex items-center space-x-2"><div class="w-2.5 h-2.5 rounded-full bg-red-500"></div><span class="text-sm">Con error</span></div>
+              <span class="font-bold text-red-600 dark:text-red-400">${todayErr}</span>
+            </div>
+            <hr class="border-gray-200 dark:border-gray-700">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-medium">Total del día</span>
+              <span class="font-bold">${images.length}</span>
+            </div>
+          </div>
+          <button onclick="go('imagenes')" class="mt-4 w-full py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300">
+            Ver todas las imágenes
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <!-- Recent activity -->
+        <div class="lg:col-span-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="font-semibold flex items-center text-sm">
+              <i data-lucide="clock" class="w-4 h-4 mr-2"></i>Actividad Reciente
+            </h2>
+            <button onclick="go('imagenes')" class="text-xs text-blue-600 dark:text-blue-400 hover:underline">Ver todas</button>
+          </div>
+          <table class="w-full">
+            <thead><tr class="text-xs text-gray-500 dark:text-gray-400 border-b border-gray-100 dark:border-gray-700">
+              <th class="pb-2 text-left font-medium">Imagen</th>
+              <th class="pb-2 text-left font-medium">Hora</th>
+              <th class="pb-2 text-left font-medium">Estado</th>
+            </tr></thead>
+            <tbody>${recentRows}</tbody>
+          </table>
+        </div>
+        <!-- System status -->
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6">
+          <h2 class="font-semibold flex items-center mb-4 text-sm">
+            <i data-lucide="server" class="w-4 h-4 mr-2"></i>Estado del Sistema
+          </h2>
+          <div class="space-y-3">
+            ${services.map(s => `
+              <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                  <i data-lucide="${s.icon}" class="w-3.5 h-3.5 text-gray-400"></i>
+                  <span class="text-sm">${s.name}</span>
+                </div>
+                <div class="text-right">
+                  <span class="text-xs font-medium ${s.cls}">${s.status}</span>
+                  ${s.note ? `<p class="text-xs text-gray-400">${s.note}</p>` : ''}
+                </div>
+              </div>`).join('')}
+          </div>
+          <button onclick="go('configuracion')" class="mt-4 w-full py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300">
+            Ver configuración
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function afterDashboard() {}
+
+// ── IMÁGENES ──────────────────────────────────────────────────────────────────
+
+function filteredImages() {
+  return images.filter(img => {
+    const q = S.imageQ.toLowerCase();
+    const qOk = !q || img.filename.toLowerCase().includes(q) || img.tags.some(t => t.toLowerCase().includes(q));
+    const sOk = S.imageStatus === 'todos' || img.status === S.imageStatus;
+    const fOk = S.imageFormat === 'todos' || img.format === S.imageFormat;
+    return qOk && sOk && fOk;
+  });
+}
+
+function imgCardHTML(img) {
+  const tags3 = img.tags.slice(0, 3).map(t => `<span class="px-1.5 py-0.5 rounded text-xs bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300">${t}</span>`).join('');
+  const moreT = img.tags.length > 3 ? `<span class="text-xs text-gray-400">+${img.tags.length - 3}</span>` : '';
+  const subLine = img.status === 'Procesando'
+    ? `<p class="text-xs text-yellow-600 dark:text-yellow-400 mt-1">Analizando imagen...</p>`
+    : img.status === 'Error'
+    ? `<p class="text-xs text-red-500 dark:text-red-400 truncate mt-1">${img.errorMsg}</p>`
+    : img.tags.length > 0
+    ? `<div class="flex flex-wrap gap-1 mt-2">${tags3}${moreT}</div>`
+    : '';
+  return `<div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4 hover:shadow-md transition-shadow cursor-pointer" onclick="viewImage('${img.id}')">
+    <div class="flex items-start space-x-3 mb-2">
+      <div class="w-11 h-11 rounded-lg shrink-0 flex items-center justify-center" style="background:${img.color}">
+        <i data-lucide="${img.format === 'PNG' ? 'file-image' : 'image'}" class="w-5 h-5 text-white"></i>
+      </div>
+      <div class="min-w-0 flex-1">
+        <p class="text-sm font-medium truncate">${img.filename}</p>
+        <p class="text-xs text-gray-500 dark:text-gray-400">${img.format} · ${formatBytes(img.sizeBytes)}</p>
+      </div>
+    </div>
+    <div class="flex items-center justify-between">
+      ${badgeImg(img.status)}
+      <p class="text-xs text-gray-400">${formatTime(img.uploadedAt)}</p>
+    </div>
+    ${subLine}
+  </div>`;
+}
+
+function imgRowHTML(img) {
+  const tags3 = img.tags.slice(0, 3).map(t => `<span class="px-1.5 py-0.5 rounded text-xs bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300">${t}</span>`).join('');
+  const moreT = img.tags.length > 3 ? `<span class="text-xs text-gray-400">+${img.tags.length - 3}</span>` : '';
+  return `<tr class="border-b border-gray-100 dark:border-gray-700 last:border-0 hover:bg-gray-50 dark:hover:bg-gray-700/20 cursor-pointer" onclick="viewImage('${img.id}')">
+    <td class="py-3 px-4">
+      <div class="flex items-center space-x-3">
+        <div class="w-8 h-8 rounded-md shrink-0" style="background:${img.color}"></div>
+        <p class="text-sm font-medium">${img.filename}</p>
+      </div>
+    </td>
+    <td class="py-3 px-4"><span class="px-2 py-0.5 rounded text-xs font-mono bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300">${img.format}</span></td>
+    <td class="py-3 px-4 text-sm text-gray-500 dark:text-gray-400">${formatBytes(img.sizeBytes)}</td>
+    <td class="py-3 px-4"><div class="flex flex-wrap gap-1">${tags3}${moreT}</div></td>
+    <td class="py-3 px-4">${badgeImg(img.status)}</td>
+    <td class="py-3 px-4 text-sm text-gray-500 dark:text-gray-400">${formatDate(img.uploadedAt)}</td>
+  </tr>`;
+}
+
+function imagenesHTML() {
+  const filtered = filteredImages();
+  const emptyState = `<div class="text-center py-16 text-gray-500 dark:text-gray-400">
+    <i data-lucide="image-off" class="w-12 h-12 mx-auto mb-4 opacity-40"></i>
+    <h3 class="text-lg font-medium mb-1">Sin resultados</h3>
+    <p class="text-sm">No se encontraron imágenes con los filtros aplicados.</p>
+  </div>`;
+
+  const content = filtered.length === 0 ? emptyState
+    : S.imageView === 'grid'
+      ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">${filtered.map(imgCardHTML).join('')}</div>`
+      : `<div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg overflow-x-auto">
+          <table class="w-full">
+            <thead class="bg-gray-50 dark:bg-gray-700/50">
+              <tr class="text-xs text-gray-500 dark:text-gray-400">
+                <th class="py-3 px-4 text-left font-medium">Archivo</th>
+                <th class="py-3 px-4 text-left font-medium">Formato</th>
+                <th class="py-3 px-4 text-left font-medium">Tamaño</th>
+                <th class="py-3 px-4 text-left font-medium">Etiquetas</th>
+                <th class="py-3 px-4 text-left font-medium">Estado</th>
+                <th class="py-3 px-4 text-left font-medium">Fecha</th>
+              </tr>
+            </thead>
+            <tbody>${filtered.map(imgRowHTML).join('')}</tbody>
+          </table>
+         </div>`;
+
+  return `<div class="p-6">
+    <div class="max-w-7xl mx-auto">
+      <div class="flex items-center justify-between mb-5">
+        <div>
+          <h1 class="text-2xl font-bold">Imágenes</h1>
+          <p class="text-sm text-gray-600 dark:text-gray-400">${images.length} imágenes en el sistema · ${filtered.length} mostradas</p>
+        </div>
+        <button onclick="openSimularCarga()" class="flex items-center px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+          <i data-lucide="upload" class="w-4 h-4 mr-2"></i>Simular Carga
+        </button>
+      </div>
+
+      <!-- Filters -->
+      <div class="flex flex-wrap items-center gap-3 mb-5">
+        <div class="relative flex-1 min-w-48">
+          <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+          <input id="img-q" type="text" placeholder="Buscar por nombre o etiqueta..." value="${S.imageQ}"
+            class="w-full pl-9 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+        <div class="relative">
+          <button onclick="toggleDrop(event,'drop-img-status')" class="flex items-center px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">
+            Estado: <span class="font-medium ml-1">${S.imageStatus === 'todos' ? 'Todos' : S.imageStatus}</span>
+            <i data-lucide="chevron-down" class="w-4 h-4 ml-2"></i>
+          </button>
+          <div id="drop-img-status" data-drop class="right-0 top-10 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg py-1 min-w-36">
+            ${['todos','Completado','Procesando','Error'].map(s => `<button onclick="S.imageStatus='${s}';closeDrops();renderPage();" class="block w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${S.imageStatus===s?'font-semibold':''}">${s==='todos'?'Todos':s}</button>`).join('')}
+          </div>
+        </div>
+        <div class="relative">
+          <button onclick="toggleDrop(event,'drop-img-fmt')" class="flex items-center px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">
+            Formato: <span class="font-medium ml-1">${S.imageFormat === 'todos' ? 'Todos' : S.imageFormat}</span>
+            <i data-lucide="chevron-down" class="w-4 h-4 ml-2"></i>
+          </button>
+          <div id="drop-img-fmt" data-drop class="right-0 top-10 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg py-1 min-w-32">
+            ${['todos','JPG','PNG'].map(f => `<button onclick="S.imageFormat='${f}';closeDrops();renderPage();" class="block w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700 ${S.imageFormat===f?'font-semibold':''}">${f==='todos'?'Todos':f}</button>`).join('')}
+          </div>
+        </div>
+        <div class="flex border border-gray-300 dark:border-gray-600 rounded-lg overflow-hidden">
+          <button onclick="S.imageView='grid';renderPage();" class="px-3 py-2 ${S.imageView==='grid'?'bg-gray-100 dark:bg-gray-700':'hover:bg-gray-50 dark:hover:bg-gray-700/50'}" title="Vista cuadrícula">
+            <i data-lucide="grid" class="w-4 h-4"></i>
+          </button>
+          <button onclick="S.imageView='list';renderPage();" class="px-3 py-2 border-l border-gray-300 dark:border-gray-600 ${S.imageView==='list'?'bg-gray-100 dark:bg-gray-700':'hover:bg-gray-50 dark:hover:bg-gray-700/50'}" title="Vista lista">
+            <i data-lucide="list" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      ${content}
+    </div>
+  </div>`;
+}
+
+function afterImagenes() {
+  const q = document.getElementById('img-q');
+  if (q) q.addEventListener('input', e => { S.imageQ = e.target.value; renderPage(); });
+}
+
+function viewImage(id) {
+  const img = images.find(i => i.id === id);
+  if (!img) return;
+  const exec = executions.find(e => e.imageId === id);
+  const tagBadges = img.tags.map(t => `<span class="px-2 py-0.5 rounded-full text-xs bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-300">${t}</span>`).join('');
+  modal(`Detalle: ${img.filename}`, `
+    <div class="space-y-4">
+      <div class="flex items-center space-x-4">
+        <div class="w-16 h-16 rounded-xl flex items-center justify-center shrink-0" style="background:${img.color}">
+          <i data-lucide="image" class="w-8 h-8 text-white"></i>
+        </div>
+        <div>
+          <p class="font-semibold">${img.filename}</p>
+          <p class="text-sm text-gray-500 dark:text-gray-400">${img.format} · ${formatBytes(img.sizeBytes)}</p>
+          <div class="mt-1">${badgeImg(img.status)}</div>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3 text-sm">
+        <div class="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-3">
+          <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Cargada el</p>
+          <p class="font-medium text-xs">${formatDate(img.uploadedAt)}</p>
+        </div>
+        <div class="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-3">
+          <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Tiempo de procesamiento</p>
+          <p class="font-medium">${formatMs(img.processingTime)}</p>
+        </div>
+      </div>
+      <div>
+        <p class="text-xs text-gray-500 dark:text-gray-400 font-medium mb-1">Ruta original</p>
+        <p class="text-xs font-mono bg-gray-50 dark:bg-gray-700 rounded p-2 break-all">${img.originalPath}</p>
+      </div>
+      ${img.thumbnailPath ? `<div>
+        <p class="text-xs text-gray-500 dark:text-gray-400 font-medium mb-1">Ruta miniatura (200×200 px)</p>
+        <p class="text-xs font-mono bg-gray-50 dark:bg-gray-700 rounded p-2 break-all">${img.thumbnailPath}</p>
+      </div>` : ''}
+      ${img.tags.length > 0 ? `<div>
+        <p class="text-xs text-gray-500 dark:text-gray-400 font-medium mb-2">Etiquetas de IA (${img.tags.length})</p>
+        <div class="flex flex-wrap gap-1">${tagBadges}</div>
+      </div>` : ''}
+      ${img.errorMsg ? `<div class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-3 text-sm text-red-700 dark:text-red-400">
+        <i data-lucide="alert-circle" class="w-4 h-4 inline mr-1"></i>${img.errorMsg}
+      </div>` : ''}
+      ${exec ? `<div class="flex items-center justify-between pt-2 border-t border-gray-200 dark:border-gray-700">
+        <p class="text-xs text-gray-500 dark:text-gray-400 font-mono">${exec.id}</p>
+        <button onclick="closeModal();setTimeout(()=>viewExecution('${exec.id}'),80)" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">Ver ejecución de función</button>
+      </div>` : ''}
+      <div class="flex justify-end">
+        <button onclick="closeModal()" class="px-4 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">Cerrar</button>
+      </div>
+    </div>`);
+}
+
+function openSimularCarga() {
+  modal('Simular Carga de Imagen', `
+    <div class="space-y-4">
+      <div class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-3 text-sm text-blue-700 dark:text-blue-300">
+        <i data-lucide="info" class="w-4 h-4 inline mr-1"></i>
+        Simulación del flujo de ingesta. En producción el usuario carga directamente al bucket de almacenamiento.
+      </div>
+      <div>
+        <label class="block text-sm font-medium mb-1">Nombre del archivo</label>
+        <input id="sim-name" type="text" placeholder="ej: nueva_imagen_producto.jpg"
+          class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+      </div>
+      <div>
+        <label class="block text-sm font-medium mb-1">Formato</label>
+        <select id="sim-fmt" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <option value="JPG">JPG</option>
+          <option value="PNG">PNG</option>
+        </select>
+      </div>
+      <div class="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-3 text-xs text-gray-600 dark:text-gray-400">
+        <p class="font-medium mb-1.5">Flujo serverless que se ejecutará automáticamente:</p>
+        <ol class="list-decimal pl-4 space-y-1">
+          <li>Evento disparado por nuevo objeto en bucket de entrada</li>
+          <li>Función serverless invocada</li>
+          <li>Generación de miniatura 200×200 px</li>
+          <li>Almacenamiento en bucket de salida</li>
+          <li>Análisis de IA — extracción de etiquetas de contenido</li>
+          <li>Persistencia de rutas y etiquetas en base de datos NoSQL</li>
+          <li>Publicación de notificación en cola de eventos</li>
+        </ol>
+      </div>
+      <div class="flex justify-end space-x-2">
+        <button onclick="closeModal()" class="px-4 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">Cancelar</button>
+        <button onclick="simularCarga()" class="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+          <i data-lucide="upload" class="w-4 h-4 inline mr-1"></i>Simular Carga
+        </button>
+      </div>
+    </div>`);
+}
+
+function simularCarga() {
+  const name = document.getElementById('sim-name').value.trim();
+  const fmt  = document.getElementById('sim-fmt').value;
+  if (!name) { alert('Ingresa un nombre de archivo.'); return; }
+  const ext  = fmt === 'JPG' ? '.jpg' : '.png';
+  const fname = name.match(/\.(jpg|jpeg|png)$/i) ? name : name + ext;
+  const colors = ['#6366f1','#14b8a6','#f43f5e','#84cc16','#fb923c','#0ea5e9'];
+  const newImg = {
+    id: 'img_' + String(images.length + 1).padStart(3, '0'),
+    filename: fname,
+    format: fmt,
+    sizeBytes: 1500000 + images.length * 123456,
+    uploadedAt: new Date().toISOString(),
+    status: 'Procesando',
+    originalPath: `gs://imagenes-entrada-prod/uploads/${fname}`,
+    thumbnailPath: null,
+    tags: [],
+    processingTime: null,
+    color: colors[images.length % colors.length],
+    errorMsg: null,
+  };
+  images.unshift(newImg);
+  closeModal();
+  S.imageStatus = 'todos'; S.imageQ = '';
+  renderPage();
+}
+
+// ── FUNCIONES ─────────────────────────────────────────────────────────────────
+
+function funcionesHTML() {
+  const filtered = executions.filter(e => S.execFilter === 'todos' || e.status === S.execFilter);
+  const exitosos = executions.filter(e => e.status === 'Exitoso').length;
+  const fallidos = executions.filter(e => e.status === 'Fallido').length;
+  const avgDur   = executions.filter(e => e.status === 'Exitoso').reduce((a, e) => a + e.duration, 0) / exitosos;
+
+  const rows = filtered.map(ex => `
+    <tr class="border-b border-gray-100 dark:border-gray-700 last:border-0 hover:bg-gray-50 dark:hover:bg-gray-700/20">
+      <td class="py-3 px-4 font-mono text-xs text-gray-500 dark:text-gray-400">${ex.id}</td>
+      <td class="py-3 px-4">
+        <p class="text-sm font-medium">${ex.imageName}</p>
+        <p class="text-xs text-gray-400 font-mono">${ex.imageId}</p>
+      </td>
+      <td class="py-3 px-4 text-sm text-gray-500 dark:text-gray-400">${formatDate(ex.startedAt)}</td>
+      <td class="py-3 px-4 text-sm">${formatMs(ex.duration)}</td>
+      <td class="py-3 px-4">${badgeExec(ex.status)}</td>
+      <td class="py-3 px-4">
+        <button onclick="viewExecution('${ex.id}')" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">Ver pasos</button>
+      </td>
+    </tr>`).join('');
+
+  return `<div class="p-6">
+    <div class="max-w-6xl mx-auto">
+      <div class="mb-5">
+        <h1 class="text-2xl font-bold">Funciones</h1>
+        <p class="text-sm text-gray-600 dark:text-gray-400">Registro de ejecuciones de la función serverless de procesamiento</p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-4 mb-5">
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-5">
+          <p class="text-sm text-gray-500 dark:text-gray-400">Total Ejecuciones</p>
+          <p class="text-3xl font-bold mt-1">${executions.length}</p>
+        </div>
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-5">
+          <p class="text-sm text-gray-500 dark:text-gray-400">Exitosas / Fallidas</p>
+          <p class="text-3xl font-bold mt-1"><span class="text-green-600 dark:text-green-400">${exitosos}</span> <span class="text-gray-400">/</span> <span class="text-red-600 dark:text-red-400">${fallidos}</span></p>
+        </div>
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-5">
+          <p class="text-sm text-gray-500 dark:text-gray-400">Duración Promedio</p>
+          <p class="text-3xl font-bold mt-1">${formatMs(Math.round(avgDur))}</p>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
+        <div class="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
+          <h2 class="font-semibold flex items-center text-sm">
+            <i data-lucide="zap" class="w-4 h-4 mr-2"></i>Ejecuciones — 22 abr 2026
+          </h2>
+          <div class="relative">
+            <button onclick="toggleDrop(event,'drop-exec-f')" class="flex items-center px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">
+              ${S.execFilter === 'todos' ? 'Todos' : S.execFilter}
+              <i data-lucide="chevron-down" class="w-4 h-4 ml-2"></i>
+            </button>
+            <div id="drop-exec-f" data-drop class="right-0 top-10 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg py-1 min-w-32">
+              ${['todos','Exitoso','Fallido'].map(s => `<button onclick="S.execFilter='${s}';closeDrops();renderPage();" class="block w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700">${s==='todos'?'Todos':s}</button>`).join('')}
+            </div>
+          </div>
+        </div>
+        <table class="w-full">
+          <thead class="bg-gray-50 dark:bg-gray-700/50">
+            <tr class="text-xs text-gray-500 dark:text-gray-400">
+              <th class="py-3 px-4 text-left font-medium">ID Ejecución</th>
+              <th class="py-3 px-4 text-left font-medium">Imagen</th>
+              <th class="py-3 px-4 text-left font-medium">Inicio</th>
+              <th class="py-3 px-4 text-left font-medium">Duración</th>
+              <th class="py-3 px-4 text-left font-medium">Estado</th>
+              <th class="py-3 px-4 text-left font-medium">Detalle</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <div class="px-4 py-3 border-t border-gray-200 dark:border-gray-700 text-xs text-gray-500 dark:text-gray-400">
+          Mostrando ${filtered.length} de ${executions.length} ejecuciones
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function afterFunciones() {}
+
+function viewExecution(id) {
+  const ex = executions.find(e => e.id === id);
+  if (!ex) return;
+  const stepRows = ex.steps.map(s => `
+    <tr class="border-b border-gray-100 dark:border-gray-700 last:border-0">
+      <td class="py-2.5 pr-3">${stepIcon(s.status)}</td>
+      <td class="py-2.5 pr-4 text-sm flex-1">${s.name}</td>
+      <td class="py-2.5 text-sm text-right text-gray-500 dark:text-gray-400 whitespace-nowrap">${formatMs(s.duration)}</td>
+    </tr>`).join('');
+  modal(`Ejecución: ${ex.id}`, `
+    <div class="space-y-4">
+      <div class="grid grid-cols-2 gap-3 text-sm">
+        <div class="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-3">
+          <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Imagen</p>
+          <p class="font-medium text-xs truncate">${ex.imageName}</p>
+        </div>
+        <div class="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-3">
+          <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Estado</p>
+          <div class="mt-0.5">${badgeExec(ex.status)}</div>
+        </div>
+        <div class="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-3">
+          <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Inicio</p>
+          <p class="font-medium text-xs">${formatDate(ex.startedAt)}</p>
+        </div>
+        <div class="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-3">
+          <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Duración total</p>
+          <p class="font-medium">${formatMs(ex.duration)}</p>
+        </div>
+      </div>
+      ${ex.errorMsg ? `<div class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-3 text-sm text-red-700 dark:text-red-400">
+        <i data-lucide="alert-triangle" class="w-4 h-4 inline mr-1"></i>${ex.errorMsg}
+      </div>` : ''}
+      <div>
+        <p class="text-sm font-medium mb-2">Pasos de ejecución</p>
+        <table class="w-full"><tbody>${stepRows}</tbody></table>
+      </div>
+      <div class="flex justify-end">
+        <button onclick="closeModal()" class="px-4 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">Cerrar</button>
+      </div>
+    </div>`);
+}
+
+// ── BASE DE DATOS ─────────────────────────────────────────────────────────────
+
+function baseDatosHTML() {
+  const filtered = dbRecords.filter(r => {
+    if (!S.dbQ) return true;
+    const q = S.dbQ.toLowerCase();
+    return r.imageName.toLowerCase().includes(q) || r.tags.some(t => t.toLowerCase().includes(q));
+  });
+  const totalTags = dbRecords.reduce((a, r) => a + r.tags.length, 0);
+  const avgTags   = (totalTags / dbRecords.length).toFixed(1);
+
+  const rows = filtered.map(r => `
+    <tr class="border-b border-gray-100 dark:border-gray-700 last:border-0 hover:bg-gray-50 dark:hover:bg-gray-700/20">
+      <td class="py-3 px-4 font-mono text-xs text-gray-500 dark:text-gray-400">${r.id}</td>
+      <td class="py-3 px-4">
+        <p class="text-sm font-medium">${r.imageName}</p>
+        <p class="text-xs text-gray-400 font-mono">${r.imageId}</p>
+      </td>
+      <td class="py-3 px-4 text-xs font-mono text-gray-500 dark:text-gray-400 max-w-40 truncate" title="${r.originalPath}">${r.originalPath.replace('gs://imagenes-entrada-prod/','…/')}</td>
+      <td class="py-3 px-4 text-xs font-mono text-gray-500 dark:text-gray-400 max-w-40 truncate" title="${r.thumbnailPath}">${r.thumbnailPath.replace('gs://imagenes-salida-prod/','…/')}</td>
+      <td class="py-3 px-4">
+        <div class="flex flex-wrap gap-1">
+          ${r.tags.slice(0, 3).map(t => `<span class="px-1.5 py-0.5 rounded text-xs bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300">${t}</span>`).join('')}
+          ${r.tags.length > 3 ? `<span class="text-xs text-gray-400">+${r.tags.length - 3}</span>` : ''}
+        </div>
+      </td>
+      <td class="py-3 px-4 text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">${formatDate(r.savedAt)}</td>
+      <td class="py-3 px-4">
+        <button onclick="viewRecord('${r.id}')" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">Ver</button>
+      </td>
+    </tr>`).join('');
+
+  return `<div class="p-6">
+    <div class="max-w-7xl mx-auto">
+      <div class="mb-5">
+        <h1 class="text-2xl font-bold">Base de Datos NoSQL</h1>
+        <p class="text-sm text-gray-600 dark:text-gray-400">Registros persistidos tras el procesamiento exitoso de imágenes</p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-4 mb-5">
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-5">
+          <div class="flex items-center justify-between"><p class="text-sm text-gray-500 dark:text-gray-400">Total Registros</p><i data-lucide="database" class="w-4 h-4 text-gray-400"></i></div>
+          <p class="text-3xl font-bold mt-1">${dbRecords.length}</p>
+        </div>
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-5">
+          <div class="flex items-center justify-between"><p class="text-sm text-gray-500 dark:text-gray-400">Total Etiquetas</p><i data-lucide="tag" class="w-4 h-4 text-gray-400"></i></div>
+          <p class="text-3xl font-bold mt-1">${totalTags}</p>
+        </div>
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-5">
+          <div class="flex items-center justify-between"><p class="text-sm text-gray-500 dark:text-gray-400">Promedio Etiquetas</p><i data-lucide="hash" class="w-4 h-4 text-gray-400"></i></div>
+          <p class="text-3xl font-bold mt-1">${avgTags}</p>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
+        <div class="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
+          <h2 class="font-semibold flex items-center text-sm">
+            <i data-lucide="table" class="w-4 h-4 mr-2"></i>Colección: <span class="ml-1 font-mono text-blue-600 dark:text-blue-400">imagenes_procesadas</span>
+          </h2>
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+            <input id="db-q" type="text" placeholder="Buscar por nombre o etiqueta..." value="${S.dbQ}"
+              class="pl-9 pr-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 w-60">
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-max">
+            <thead class="bg-gray-50 dark:bg-gray-700/50">
+              <tr class="text-xs text-gray-500 dark:text-gray-400">
+                <th class="py-3 px-4 text-left font-medium">ID Registro</th>
+                <th class="py-3 px-4 text-left font-medium">Imagen</th>
+                <th class="py-3 px-4 text-left font-medium">Ruta Original</th>
+                <th class="py-3 px-4 text-left font-medium">Ruta Miniatura</th>
+                <th class="py-3 px-4 text-left font-medium">Etiquetas</th>
+                <th class="py-3 px-4 text-left font-medium">Guardado</th>
+                <th class="py-3 px-4 text-left font-medium"></th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+        <div class="px-4 py-3 border-t border-gray-200 dark:border-gray-700 text-xs text-gray-500 dark:text-gray-400">
+          Mostrando ${filtered.length} de ${dbRecords.length} registros
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function afterBaseDatos() {
+  const q = document.getElementById('db-q');
+  if (q) q.addEventListener('input', e => { S.dbQ = e.target.value; renderPage(); });
+}
+
+function viewRecord(id) {
+  const r = dbRecords.find(rec => rec.id === id);
+  if (!r) return;
+  const tagBadges = r.tags.map(t => `<span class="px-2 py-0.5 rounded-full text-xs bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-300">${t}</span>`).join('');
+  modal(`Registro NoSQL: ${r.id}`, `
+    <div class="space-y-4">
+      <div class="font-mono text-xs bg-gray-900 dark:bg-gray-950 text-gray-100 rounded-lg p-4 space-y-1.5 leading-relaxed">
+        <div><span class="text-gray-500">{</span></div>
+        <div class="pl-4"><span class="text-purple-400">"id"</span><span class="text-gray-500">:</span> <span class="text-green-400">"${r.id}"</span><span class="text-gray-500">,</span></div>
+        <div class="pl-4"><span class="text-purple-400">"imageId"</span><span class="text-gray-500">:</span> <span class="text-green-400">"${r.imageId}"</span><span class="text-gray-500">,</span></div>
+        <div class="pl-4"><span class="text-purple-400">"imageName"</span><span class="text-gray-500">:</span> <span class="text-green-400">"${r.imageName}"</span><span class="text-gray-500">,</span></div>
+        <div class="pl-4"><span class="text-purple-400">"originalPath"</span><span class="text-gray-500">:</span> <span class="text-yellow-400 break-all">"${r.originalPath}"</span><span class="text-gray-500">,</span></div>
+        <div class="pl-4"><span class="text-purple-400">"thumbnailPath"</span><span class="text-gray-500">:</span> <span class="text-yellow-400 break-all">"${r.thumbnailPath}"</span><span class="text-gray-500">,</span></div>
+        <div class="pl-4"><span class="text-purple-400">"tags"</span><span class="text-gray-500">:</span> <span class="text-blue-400">[${r.tags.map(t => `"${t}"`).join(', ')}]</span><span class="text-gray-500">,</span></div>
+        <div class="pl-4"><span class="text-purple-400">"savedAt"</span><span class="text-gray-500">:</span> <span class="text-orange-400">"${r.savedAt}"</span></div>
+        <div><span class="text-gray-500">}</span></div>
+      </div>
+      <div>
+        <p class="text-xs text-gray-500 dark:text-gray-400 font-medium mb-2">Etiquetas (${r.tags.length})</p>
+        <div class="flex flex-wrap gap-1">${tagBadges}</div>
+      </div>
+      <div class="flex justify-end">
+        <button onclick="closeModal()" class="px-4 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">Cerrar</button>
+      </div>
+    </div>`);
+}
+
+// ── COLA DE EVENTOS ───────────────────────────────────────────────────────────
+
+function colaEventosHTML() {
+  const filtered = eventMessages.filter(m => {
+    if (S.eventoFilter === 'todos') return true;
+    if (S.eventoFilter === 'exitoso') return m.topic.includes('exitosamente');
+    return m.topic.includes('error');
+  });
+  const exitosos = eventMessages.filter(m => m.topic.includes('exitosamente')).length;
+  const errores  = eventMessages.filter(m => m.topic.includes('error')).length;
+
+  const items = filtered.map(m => {
+    const ok = m.topic.includes('exitosamente');
+    return `<div class="p-4 border-b border-gray-100 dark:border-gray-700 last:border-0 hover:bg-gray-50 dark:hover:bg-gray-700/10">
+      <div class="flex items-start justify-between gap-4">
+        <div class="flex items-start space-x-3 flex-1 min-w-0">
+          <div class="mt-0.5 w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${ok ? 'bg-green-100 dark:bg-green-900/40' : 'bg-red-100 dark:bg-red-900/40'}">
+            <i data-lucide="${ok ? 'check' : 'x'}" class="w-4 h-4 ${ok ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}"></i>
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap mb-0.5">
+              <span class="text-sm font-medium font-mono">${m.id}</span>
+              <span class="px-2 py-0.5 rounded-full text-xs font-mono font-medium ${ok ? 'bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300' : 'bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300'}">${m.topic}</span>
+            </div>
+            <p class="text-sm text-gray-700 dark:text-gray-300">${m.imageName}</p>
+            <p class="text-xs font-mono text-gray-400 mt-1 truncate">${m.payload}</p>
+          </div>
+        </div>
+        <div class="text-right shrink-0">
+          <p class="text-xs text-gray-500 dark:text-gray-400">${formatDate(m.publishedAt)}</p>
+          <span class="px-2 py-0.5 rounded-full text-xs bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 mt-1 inline-block">${m.status}</span>
+          <br>
+          <button onclick="viewMessage('${m.id}')" class="text-xs text-blue-600 dark:text-blue-400 hover:underline mt-1">Ver payload</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  return `<div class="p-6">
+    <div class="max-w-5xl mx-auto">
+      <div class="mb-5">
+        <h1 class="text-2xl font-bold">Cola de Eventos</h1>
+        <p class="text-sm text-gray-600 dark:text-gray-400">Mensajes publicados en el tópico de notificaciones de procesamiento</p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-4 mb-5">
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-5">
+          <p class="text-sm text-gray-500 dark:text-gray-400">Total Mensajes</p>
+          <p class="text-3xl font-bold mt-1">${eventMessages.length}</p>
+        </div>
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-5">
+          <p class="text-sm text-gray-500 dark:text-gray-400">Procesamiento Exitoso</p>
+          <p class="text-3xl font-bold mt-1 text-green-600 dark:text-green-400">${exitosos}</p>
+        </div>
+        <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-5">
+          <p class="text-sm text-gray-500 dark:text-gray-400">Procesamiento con Error</p>
+          <p class="text-3xl font-bold mt-1 text-red-600 dark:text-red-400">${errores}</p>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
+        <div class="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
+          <h2 class="font-semibold flex items-center text-sm">
+            <i data-lucide="send" class="w-4 h-4 mr-2"></i>Tópico: <span class="ml-1 font-mono text-blue-600 dark:text-blue-400">imagen.procesada.*</span>
+          </h2>
+          <div class="flex gap-1">
+            ${[{k:'todos',l:'Todos'},{k:'exitoso',l:'Exitosos'},{k:'error',l:'Errores'}].map(f => `
+              <button onclick="S.eventoFilter='${f.k}';renderPage();"
+                class="px-3 py-1.5 text-sm rounded-lg ${S.eventoFilter===f.k ? 'bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300' : 'hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300'}">
+                ${f.l}
+              </button>`).join('')}
+          </div>
+        </div>
+        ${filtered.length === 0
+          ? `<div class="text-center py-10 text-gray-500 dark:text-gray-400">
+               <i data-lucide="inbox" class="w-10 h-10 mx-auto mb-3 opacity-40"></i>
+               <p class="text-sm">Sin mensajes para el filtro seleccionado</p>
+             </div>`
+          : `<div>${items}</div>`}
+        <div class="px-4 py-3 border-t border-gray-200 dark:border-gray-700 text-xs text-gray-500 dark:text-gray-400">
+          Mostrando ${filtered.length} de ${eventMessages.length} mensajes
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function afterColaEventos() {}
+
+function viewMessage(id) {
+  const m = eventMessages.find(msg => msg.id === id);
+  if (!m) return;
+  const ok = m.topic.includes('exitosamente');
+  let payloadPretty;
+  try { payloadPretty = JSON.stringify(JSON.parse(m.payload), null, 2); }
+  catch(e) { payloadPretty = m.payload; }
+  modal(`Mensaje: ${m.id}`, `
+    <div class="space-y-4">
+      <div class="grid grid-cols-2 gap-3 text-sm">
+        <div class="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-3">
+          <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">ID Mensaje</p>
+          <p class="font-mono font-medium">${m.id}</p>
+        </div>
+        <div class="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-3">
+          <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Estado</p>
+          <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300">${m.status}</span>
+        </div>
+        <div class="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-3">
+          <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Tópico</p>
+          <p class="font-mono text-xs break-all">${m.topic}</p>
+        </div>
+        <div class="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-3">
+          <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Publicado</p>
+          <p class="text-xs font-medium">${formatDate(m.publishedAt)}</p>
+        </div>
+      </div>
+      <div>
+        <p class="text-xs text-gray-500 dark:text-gray-400 font-medium mb-1">Imagen relacionada</p>
+        <p class="text-sm">${m.imageName}</p>
+      </div>
+      <div>
+        <p class="text-xs text-gray-500 dark:text-gray-400 font-medium mb-2">Payload del mensaje</p>
+        <pre class="font-mono text-xs bg-gray-900 text-green-400 rounded-lg p-4 overflow-auto whitespace-pre-wrap">${payloadPretty}</pre>
+      </div>
+      <div class="flex justify-end">
+        <button onclick="closeModal()" class="px-4 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">Cerrar</button>
+      </div>
+    </div>`);
+}
+
+// ── CONFIGURACIÓN ─────────────────────────────────────────────────────────────
+
+function configuracionHTML() {
+  const services = [
+    { name:'Bucket de Entrada',     icon:'upload-cloud',   id:'imagenes-entrada-prod',      type:'Cloud Storage',      status:'Activo', cls:'bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300' },
+    { name:'Función Serverless',    icon:'zap',            id:'procesar-imagen-v2',          type:'Cloud Functions',    status:'Activo', cls:'bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300' },
+    { name:'Servicio de IA',        icon:'cpu',            id:'vision-ai-prod',              type:'Vision AI',          status:'Activo', cls:'bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300' },
+    { name:'Bucket de Salida',      icon:'download-cloud', id:'imagenes-salida-prod',        type:'Cloud Storage',      status:'Activo', cls:'bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300' },
+    { name:'Base de Datos NoSQL',   icon:'database',       id:'imagenes-db-prod',            type:'Firestore/DynamoDB', status:'Activo', cls:'bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300' },
+    { name:'Cola de Eventos',       icon:'send',           id:'imagen-procesada-topic',      type:'Pub/Sub',            status:'Activo', cls:'bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300' },
+  ];
+
+  const permisos = [
+    { servicio:'Función Serverless', recurso:'Bucket de Entrada',   permiso:'storage.objects.get',          motivo:'Descargar imagen original para procesamiento' },
+    { servicio:'Función Serverless', recurso:'Bucket de Salida',    permiso:'storage.objects.create',       motivo:'Guardar la miniatura 200×200 px generada' },
+    { servicio:'Función Serverless', recurso:'Servicio de IA',      permiso:'vision.images.annotate',       motivo:'Enviar imagen y recibir etiquetas de contenido' },
+    { servicio:'Función Serverless', recurso:'Base de Datos NoSQL', permiso:'datastore.entities.create',    motivo:'Persistir rutas de imágenes y etiquetas extraídas' },
+    { servicio:'Función Serverless', recurso:'Cola de Eventos',     permiso:'pubsub.topics.publish',        motivo:'Notificar la finalización del proceso de ingesta' },
+    { servicio:'Bucket de Entrada',  recurso:'Función Serverless',  permiso:'cloudfunctions.functions.invoke', motivo:'Disparar ejecución al detectar nuevo objeto' },
+  ];
+
+  const archFlow = [
+    { icon:'user',          label:'Usuario',         sub:'Carga imagen',      color:'bg-blue-100 dark:bg-blue-900/50', ico:'text-blue-600 dark:text-blue-400' },
+    { arrow:true },
+    { icon:'upload-cloud',  label:'Bucket Entrada',  sub:'JPG / PNG',         color:'bg-blue-100 dark:bg-blue-900/50', ico:'text-blue-600 dark:text-blue-400' },
+    { arrow:true },
+    { icon:'zap',           label:'Función',         sub:'Serverless',        color:'bg-purple-100 dark:bg-purple-900/50', ico:'text-purple-600 dark:text-purple-400' },
+  ];
+  const archOut = [
+    { icon:'cpu',           label:'Servicio IA',     sub:'Etiquetas',         color:'bg-orange-100 dark:bg-orange-900/50', ico:'text-orange-600 dark:text-orange-400' },
+    { icon:'download-cloud',label:'Bucket Salida',   sub:'Miniatura 200×200', color:'bg-green-100 dark:bg-green-900/50', ico:'text-green-600 dark:text-green-400' },
+    { icon:'database',      label:'NoSQL DB',        sub:'Rutas + etiquetas', color:'bg-green-100 dark:bg-green-900/50', ico:'text-green-600 dark:text-green-400' },
+    { icon:'send',          label:'Cola Eventos',    sub:'Notificación final',color:'bg-green-100 dark:bg-green-900/50', ico:'text-green-600 dark:text-green-400' },
+  ];
+
+  return `<div class="p-6">
+    <div class="max-w-5xl mx-auto">
+      <div class="mb-5">
+        <h1 class="text-2xl font-bold">Configuración</h1>
+        <p class="text-sm text-gray-600 dark:text-gray-400">Infraestructura serverless, parámetros del sistema y permisos IAM</p>
+      </div>
+
+      <!-- Architecture flow -->
+      <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6 mb-5">
+        <h2 class="font-semibold flex items-center mb-5 text-sm">
+          <i data-lucide="workflow" class="w-4 h-4 mr-2"></i>Flujo de Procesamiento (Arquitectura Serverless)
+        </h2>
+        <div class="flex items-center justify-center gap-2 flex-wrap mb-4">
+          ${archFlow.map(n => n.arrow
+            ? `<i data-lucide="arrow-right" class="w-5 h-5 text-gray-400 shrink-0"></i>`
+            : `<div class="flex flex-col items-center text-center">
+                <div class="w-12 h-12 ${n.color} rounded-xl flex items-center justify-center mb-1">
+                  <i data-lucide="${n.icon}" class="w-6 h-6 ${n.ico}"></i>
+                </div>
+                <p class="text-xs font-medium">${n.label}</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">${n.sub}</p>
+               </div>`).join('')}
+        </div>
+        <div class="flex items-start justify-center gap-1 text-gray-400 text-xs mb-3">
+          <i data-lucide="corner-down-right" class="w-4 h-4 shrink-0 mt-0.5"></i>
+          <span>La función orquesta las siguientes salidas en paralelo:</span>
+        </div>
+        <div class="flex items-center justify-center gap-6 flex-wrap">
+          ${archOut.map(n => `<div class="flex flex-col items-center text-center">
+            <div class="w-10 h-10 ${n.color} rounded-lg flex items-center justify-center mb-1">
+              <i data-lucide="${n.icon}" class="w-5 h-5 ${n.ico}"></i>
+            </div>
+            <p class="text-xs font-medium">${n.label}</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400">${n.sub}</p>
+          </div>`).join('')}
+        </div>
+      </div>
+
+      <!-- Services -->
+      <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6 mb-5">
+        <h2 class="font-semibold flex items-center mb-4 text-sm">
+          <i data-lucide="server" class="w-4 h-4 mr-2"></i>Servicios de Infraestructura
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          ${services.map(s => `
+            <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+              <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center space-x-2">
+                  <i data-lucide="${s.icon}" class="w-4 h-4 text-gray-500 dark:text-gray-400"></i>
+                  <p class="text-sm font-medium">${s.name}</p>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-xs font-medium ${s.cls}">${s.status}</span>
+              </div>
+              <p class="text-xs font-mono text-blue-600 dark:text-blue-400">${s.id}</p>
+              <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">${s.type}</p>
+            </div>`).join('')}
+        </div>
+      </div>
+
+      <!-- Parameters -->
+      <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6 mb-5">
+        <h2 class="font-semibold flex items-center mb-4 text-sm">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4 mr-2"></i>Parámetros de Procesamiento
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Dimensión miniatura (px)</label>
+            <input type="number" value="200" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Ancho y alto de la miniatura generada (200×200 por defecto)</p>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Timeout función (seg)</label>
+            <input type="number" value="60" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Tiempo máximo de ejecución de la función serverless</p>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Formatos aceptados</label>
+            <input type="text" value="JPG, PNG" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Extensiones de archivo aceptadas en el bucket de entrada</p>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Máx. etiquetas por imagen</label>
+            <input type="number" value="10" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Número máximo de etiquetas a retener del análisis de IA</p>
+          </div>
+        </div>
+        <div class="flex justify-end mt-4">
+          <button onclick="modal('Configuración guardada','<div class=\'space-y-3\'><p class=\'text-sm\'>Los parámetros han sido actualizados correctamente.</p><div class=\'flex justify-end\'><button onclick=\'closeModal()\' class=\'px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700\'>Aceptar</button></div></div>')" class="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+            Guardar cambios
+          </button>
+        </div>
+      </div>
+
+      <!-- IAM Permissions -->
+      <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6">
+        <h2 class="font-semibold flex items-center mb-1 text-sm">
+          <i data-lucide="shield-check" class="w-4 h-4 mr-2"></i>Permisos IAM — Principio de Menor Privilegio
+        </h2>
+        <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">Cada servicio dispone únicamente de los permisos mínimos necesarios para operar.</p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-gray-50 dark:bg-gray-700/50">
+              <tr class="text-xs text-gray-500 dark:text-gray-400">
+                <th class="py-3 px-4 text-left font-medium">Servicio</th>
+                <th class="py-3 px-4 text-left font-medium">Recurso</th>
+                <th class="py-3 px-4 text-left font-medium">Permiso</th>
+                <th class="py-3 px-4 text-left font-medium">Motivo</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${permisos.map(p => `
+                <tr class="border-b border-gray-100 dark:border-gray-700 last:border-0">
+                  <td class="py-3 px-4 font-medium text-sm">${p.servicio}</td>
+                  <td class="py-3 px-4 text-gray-600 dark:text-gray-300 text-sm">${p.recurso}</td>
+                  <td class="py-3 px-4 font-mono text-xs text-blue-700 dark:text-blue-400">${p.permiso}</td>
+                  <td class="py-3 px-4 text-gray-500 dark:text-gray-400 text-sm">${p.motivo}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function afterConfiguracion() {}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+
+document.addEventListener('DOMContentLoaded', () => {
+  renderSidebar();
+  renderNotifications();
+  renderPage();
+
+  document.getElementById('btn-theme').addEventListener('click', toggleTheme);
+  document.getElementById('btn-notif').addEventListener('click', e => toggleDrop(e, 'drop-notif'));
+  document.getElementById('btn-user').addEventListener('click', e => toggleDrop(e, 'drop-user'));
+  document.getElementById('btn-notif-read').addEventListener('click', e => {
+    e.stopPropagation();
+    notificaciones.forEach(n => n.unread = false);
+    renderNotifications();
+  });
+  document.getElementById('modal-bg').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
+  document.addEventListener('click', closeDrops);
+  document.getElementById('sidebar-nav').addEventListener('click', e => {
+    const btn = e.target.closest('[data-nav]');
+    if (!btn) return;
+    go(btn.getAttribute('data-nav'));
+  });
+});
+</script>
+</body>
+</html>
